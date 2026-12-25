@@ -227,3 +227,58 @@ body[data-page=welcome] .pwa-guardian-access,body[data-page=programs] .pwa-guard
  body[data-role=admin] .pwa-connection{bottom:calc(var(--pwa-nav-size) + env(safe-area-inset-bottom,0px) + 6px);z-index:65}
  .ad-more-text b{font-size:15px}
 }
+
+/* 6.1.4 — one data record per mobile card, desktop keeps table. */
+.muki-select{position:relative;min-width:0;width:100%;display:block}
+.muki-native-select{position:absolute!important;width:1px!important;height:1px!important;min-width:0!important;min-height:0!important;max-width:1px!important;padding:0!important;margin:0!important;border:0!important;opacity:0!important;pointer-events:none!important;clip-path:inset(50%)}
+.muki-select-trigger{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;width:100%;min-height:49px;min-width:0;padding:11px 14px;background:#fff;border:1px solid #d5e1d9;border-radius:13px;color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.muki-select-trigger[aria-expanded=true],.muki-select-trigger:focus-visible{border-color:#167657;outline:2px solid #8bc8ac;outline-offset:0}
+.muki-select-trigger[aria-invalid=true]{border-color:#ba4037}
+.muki-select-trigger:disabled{background:#eef2ed;color:#829189;cursor:default}
+.muki-select.placeholder .muki-select-value{color:#708579}
+.muki-select-value{min-width:0;overflow-wrap:anywhere}
+.muki-select-chevron{width:9px;height:9px;flex:none;border:solid #167657;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 3px 4px}
+.muki-select-trigger[aria-expanded=true] .muki-select-chevron{transform:rotate(225deg);margin-top:7px}
+.muki-select-menu{position:relative;margin-top:5px;border:1px solid #c7dfce;border-radius:13px;padding:4px;background:#fff;box-shadow:0 6px 18px #153d2915;max-height:245px;overflow-y:auto;overscroll-behavior:contain}
+.muki-select-menu[hidden]{display:none!important}
+.muki-select-option{display:flex;align-items:center;justify-content:space-between;gap:9px;width:100%;min-height:44px;border:0;background:#fff;text-align:left;color:var(--ink);border-radius:9px;padding:10px 12px;font:inherit;font-size:14px;overflow-wrap:anywhere}
+.muki-select-option[aria-selected=true]{background:#e3f1e5;color:#16694e;font-weight:750}
+.muki-select-option:focus-visible,.muki-select-option:hover{background:#edf5eb;outline:2px solid #8bc8ac;outline-offset:-2px}
+.muki-select-option:disabled{color:#a2aaa3;background:#f6f8f5;cursor:default}
+.muki-select-check{color:#167657;font-weight:850;flex:none}
+.filters>.muki-select{width:170px;max-width:100%}
+.p3-filter>.muki-select{width:210px;max-width:100%}
+@media(max-width:760px){
+ .filters{width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+ .filters>.input-wrap{grid-column:1/-1;width:100%;max-width:none;min-width:0}
+ .filters>.muki-select,.p3-filter>.muki-select{width:100%;max-width:none;min-width:0}
+ .filters .muki-select-trigger{font-size:13px;padding-inline:10px;min-height:46px}
+ .muki-records{overflow:visible;min-width:0;width:100%}
+ .muki-records .grid-table{display:block;min-width:0!important;width:100%;font-size:13px}
+ .muki-records .grid-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .muki-records .grid-table tbody{display:grid;gap:12px;width:100%;min-width:0}
+ .muki-records .grid-table tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0;min-width:0;border:1px solid #dce7da;border-radius:17px;background:#fff;box-shadow:0 3px 9px #21482b08;padding:12px}
+ .muki-records .grid-table td{display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px;grid-column:1/-1;min-width:0;padding:8px 0;border:0;border-bottom:1px solid #eef2ec;font-size:13px;overflow-wrap:anywhere;white-space:normal}
+ .muki-records .grid-table td[data-label]::before{content:attr(data-label);color:#658073;font-size:11px;font-weight:700;flex:0 0 100%;line-height:1.2}
+ .muki-records .grid-table td:first-child{grid-column:1;grid-row:1;padding:0 6px 10px 0;font-size:15px;min-width:0;border-bottom:0}
+ .muki-records .grid-table td:first-child::before,.muki-records .grid-table td[data-label="Status"]::before,.record-parents .grid-table td[data-label="PIN wali"]::before,.muki-records .grid-table td[data-label="Action"]::before{display:none}
+ .muki-records .grid-table td[data-label="Status"],.record-parents .grid-table td[data-label="PIN wali"]{grid-column:2;grid-row:1;justify-content:flex-end;align-items:flex-start;border-bottom:0;padding:0 0 10px}
+ .muki-records .status{white-space:normal;max-width:120px;font-size:10px;line-height:1.3}
+ .muki-records .kid-cell,.muki-records .p3-program-name{min-width:0}
+ .muki-records td[data-label="Action"]{padding:10px 0 0;display:block;border:0}
+ .muki-records td[data-label="Action"]>div{display:flex;flex-wrap:wrap;gap:7px;width:100%;justify-content:flex-end}
+ .muki-records td[data-label="Action"] button{flex:1 1 auto;min-height:43px;text-align:center;justify-content:center;font-size:12px;padding:8px 10px;border:1px solid #cfe1d4;border-radius:12px;background:#f6faf4;color:#16694e}
+ .muki-records td[data-label="Action"] button[data-act="review"],.muki-records td[data-label="Action"] button[data-act="catalog-open"]{background:#167657;color:white;border-color:#167657}
+ .muki-records .grid-table td.empty{grid-column:1/-1;grid-row:auto;padding:12px;text-align:center;justify-content:center}
+ .record-tasks .grid-table tr{padding:10px;gap:0;box-shadow:none;border-radius:12px}
+ .record-tasks .grid-table td:first-child{grid-row:2;grid-column:1/-1;padding:6px 0}
+ .record-tasks .grid-table td:first-child::before{display:block}
+ .record-tasks .grid-table td[data-label="Task"]{grid-row:1;grid-column:1;padding:0 5px 8px 0;border:0;font-size:14px}
+ .record-tasks .grid-table td[data-label="Task"]::before{display:none}
+ .record-tasks .grid-table td[data-label="Action"] button{width:100%}
+ .parent-map-row{display:flex;flex-wrap:wrap;align-items:flex-start;border:1px solid #dce7da;border-radius:14px;padding:10px;margin-bottom:9px;gap:8px}
+ .parent-map-row .parentcheck{min-width:0;flex:1 1 185px;align-items:flex-start}
+ .parent-map-row .parentcheck>div{min-width:0;overflow-wrap:anywhere}
+ .parent-map-row .parentcheck .meta{display:block;line-height:1.5}
+ .parent-map-row>.table-action{margin-left:auto;min-height:40px}
+}
