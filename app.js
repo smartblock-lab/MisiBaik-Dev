@@ -143,14 +143,14 @@ function pwaTabs(){
  const tabs=parentAccess?[['parent','clipboard','Jurnal','p5-parent-home'],['parent-vouchers','gift','Voucher','p5-parent-vouchers']]:[['welcome','home','Beranda','pwa-home'],['journal','calendar','Jurnal','pwa-journal'],['reward','gift','Reward','p5-reward-open'],['parent','shield','Orang Tua','pwa-parent']];
  return `<nav class="pwa-tabbar" aria-label="Navigasi utama">${tabs.map(([page,icon,label,act])=>{const active=view===page||page==='journal'&&view==='programs'||page==='parent'&&view==='parent-review';return `<button type="button" data-act="${act}" class="${active?'on':''}" aria-current="${active?'page':'false'}"><span>${ico(icon)}</span><b>${label}</b></button>`}).join('')}</nav>`
 }
-function footer(){return '<footer class="footer pwa-footer">MisiBaik · PWA UAT 6.2.1.1</footer>'+pwaTabs()}
+function footer(){return '<footer class="footer pwa-footer">MisiBaik · PWA UAT 6.2.1.3</footer>'+pwaTabs()}
 async function rpc(action,payload={}){
  return window.MisiBaikApi.call(action,payload);
 }
 function payload(v={}){return {...v,token:session?.token||''}}
 // One processing card for server operations. Brief minimum visual time in fast DEV responses; no fake completion percentage.
 let mukiLoaderTimer=null,mukiLongTimer=null,mukiWaitTimer=null,mukiLoaderEpoch=0;
-const MUKI_MIN_LOADING_MS=380;
+const MUKI_MIN_LOADING_MS=0;
 let mukiLastRpcEnd=0,pwaNavTimer=null,pwaFxTimer=null;
 const MUKI_LOADING_COPY={
  schools:['Menyiapkan MisiBaik','Memuat daftar sekolah.'],
@@ -204,14 +204,8 @@ function pwaHideNav(){
  if(pwaNavTimer!==null)clearTimeout(pwaNavTimer);pwaNavTimer=null;
  const layer=$('#pwaNavLoading');if(layer)layer.hidden=true;
 }
-function pwaShowNav(to,custom=''){
- if(busy||Date.now()-mukiLastRpcEnd<260)return;
- const layer=$('#pwaNavLoading');if(!layer)return;
- pwaHideNav();
- layer.innerHTML=`<div class="pwa-nav-plate"><div class="pwa-nav-characters"><img src="${ASSET.boy}" alt=""><img src="${ASSET.girl}" alt=""></div><div><b>${esc(custom||MUKI_PAGE_COPY[to]||'Membuka halaman')}</b><small>Sebentar ya, MisiBaik siap!</small><span class="pwa-nav-progress"><i></i></span></div></div>`;
- layer.hidden=false;
- pwaNavTimer=setTimeout(pwaHideNav,460);
-}
+// Local page rendering is immediate; only genuine API requests show the loader.
+function pwaShowNav(){pwaHideNav();}
 let mukiModalOpen=false,mukiModalReturn=null,mukiLoaderReady=false,mukiLoaderVisible=false,mukiLoaderReturn=null;
 let mukiLockedY=null,mukiVvHeight='',mukiVvTop='';
 function mukiFocus(el){if(!el)return;try{el.focus({preventScroll:true})}catch{try{el.focus()}catch{}}}
@@ -283,7 +277,9 @@ function setBusy(on,action=''){
 }
 async function request(action,args={},opts={}){
  if(busy)return null;
- const started=Date.now();setBusy(true,action);
+ const started=Date.now();
+ if(!MUKI_READ_ACTIONS.has(action)){journalSnapshots.clear();walletAt=0;}
+ setBusy(true,action);
  try{
   const r=await rpc(action,args);
   if(!r?.ok){
@@ -298,9 +294,48 @@ async function request(action,args={},opts={}){
  finally{const remaining=MUKI_MIN_LOADING_MS-(Date.now()-started);if(remaining>0)await new Promise(resolve=>setTimeout(resolve,remaining));setBusy(false);if(typeof console.info==='function')console.info('MisiBaik RPC '+action+' roundTripMs='+(Date.now()-started));}
 }
 function applyAdmin(st){data={kids:st.kids,parents:st.parents,schools:st.schools,programs:Array.isArray(st.programs)?st.programs:(data.programs||[])};schoolList=st.schools}
-function applyStudent(r){if(r.wallet)p5Wallet=r.wallet;data={kids:[r.kid],parents:r.guardians,programs:r.programs||[],schools:schoolList};session.kid=r.kid}
-function localLogout(){p5ClearAll();journalState=null;journalDirty=false;journalPending=null;catalogState=null;catalogProgramId='';programFilter='ALL';clearTimeout(guardianTimer);parentAccess=null;session=null;data={kids:[],parents:[],programs:[],schools:schoolList};receiptSecret='';draft=blankDraft();registeredId=null;currentDrawer=null;filters={search:'',status:'all'};kidSchoolFilter='all';closeDrawer();view='login';authKind='kids';render()}
+function applyStudent(r){journalSnapshots.clear();if(r.wallet)setStudentWallet(r.wallet);data={kids:[r.kid],parents:r.guardians,programs:r.programs||[],schools:schoolList};session.kid=r.kid}
+function localLogout(){journalSnapshots.clear();walletAt=0;p5ClearAll();journalState=null;journalDirty=false;journalPending=null;catalogState=null;catalogProgramId='';programFilter='ALL';clearTimeout(guardianTimer);parentAccess=null;session=null;data={kids:[],parents:[],programs:[],schools:schoolList};receiptSecret='';draft=blankDraft();registeredId=null;currentDrawer=null;filters={search:'',status:'all'};kidSchoolFilter='all';closeDrawer();view='login';authKind='kids';render()}
 async function logout(){if(!session){localLogout();return}const old=session;localLogout();await request('logout',{kind:old.role,token:old.token});toast('Sesi pada perangkat ini telah ditutup.')}
+function confirmLogout(){
+ if(!session||busy)return;
+ const unsaved=journalDirty||p5ReviewDirty||p5Quiz?.status==='PLAYING'&&p5QuizPicks.some(Number.isInteger);
+ confirm_('Keluar dari MisiBaik?',unsaved?'Ada perubahan atau jawaban yang belum disimpan. Jika keluar, perubahan tersebut akan hilang. Kamu perlu masuk kembali.':'Kamu akan kembali ke halaman masuk. Jurnal yang sudah disimpan tetap aman.','logout-confirm','','Ya, keluar');
+}
+// Same-document back sentinel: no credentials or personal data in browser history.
+const BACK_KEY='misibaikBackGuard';
+function armBackGuard(){
+ const h=window.history;if(!h?.pushState||!h?.replaceState)return;
+ try{if(h.state?.[BACK_KEY]===1)return;h.replaceState({...h.state,[BACK_KEY]:0},'');h.pushState({[BACK_KEY]:1},'');}catch{}
+}
+function handleAppBack(){
+ if(busy){toast('Tunggu proses selesai terlebih dahulu, ya.');return}
+ if(mukiModalOpen){closeModal();return}
+ if(currentDrawer){closeDrawer();return}
+ if(parentAccess){
+   if(view==='parent-review'||view==='parent-vouchers')return p5GuardReview(()=>{p5Review=null;p5ReviewDirty=false;nav('parent')});
+   return p5GuardReview(()=>parentReturn());
+ }
+ if(session?.role==='admin'){
+   if(adminTab!=='dashboard'){adminTab=adminTab==='catalog'?'programs':'dashboard';render();return}
+   return confirmLogout();
+ }
+ if(session?.role==='kids'){
+   if(view==='quiz')return p5QuizBack();
+   if(view==='journal')return j4Guard(()=>{journalState=null;journalDirty=false;nav('programs')});
+   if(view==='programs'||view==='reward')return pwaToHome();
+   return confirmLogout();
+ }
+ if(view==='reg2'){captureMapping();nav('reg1');return}
+ if(view==='reg1'){captureIdentity();confirm_('Batalkan pendaftaran?','Isian yang belum dikirim akan hilang.','registration-exit-confirm','','Ya, batalkan');return}
+ if(view==='registered'||authKind==='admin'){draft=blankDraft();authKind='kids';nav('login');return}
+}
+window.addEventListener?.('popstate',()=>{
+ // Once signed out at the guest landing page, let normal browser Back work.
+ if(!session&&view==='login'&&authKind==='kids'&&!busy&&!mukiModalOpen&&!currentDrawer)return;
+ armBackGuard();handleAppBack();
+});
+
 function nav(to){const changed=view!==to;if(changed){const fx=$('#mukiTaskFX');if(fx)fx.hidden=true;if(pwaFxTimer!==null){clearTimeout(pwaFxTimer);pwaFxTimer=null}}closeDrawer();view=to;render();if(changed)pwaShowNav(to)}
 function render(scroll=true){
  const y=scroll?0:mukiPageY();
@@ -317,6 +352,7 @@ function validateStep1(){const e={};if(draft.name.trim().length<2)e.name='Isi na
 async function loginWith(f){const user=f.elements.namedItem('username').value.trim().toLowerCase(),secret=f.elements.namedItem('pin').value,kind=authKind;
  const err=$('#loginError');err.innerHTML='';
  if(!user||!secret){err.innerHTML=note('Isi username dan '+(kind==='admin'?'password':'PIN')+'.','error');return}
+ armBackGuard();
  const r=await request('login',{kind,username:user,secret},{error:e=>err.innerHTML=note(e.message,'error')});f.elements.namedItem('pin').value='';if(!r)return;
  session={role:r.role,token:r.token,admin:r.admin,kid:r.kid};sfx('star');
  if(r.role==='admin'){applyAdmin(r.state);adminTab='dashboard';nav('admin')}else{applyStudent(r);nav('welcome')}
@@ -395,6 +431,7 @@ async function adminRefresh(){const programId=adminTab==='catalog'?catalogProgra
  if(r){applyAdmin(r.state);if(programId){catalogState=r.catalog||null;catalogProgramId=r.catalog?programId:'';}render(false);toast('Data berhasil dimuat.')}
 }
 async function studentRefresh(openGate=false){
+ journalSnapshots.clear();walletAt=0;
  const selected=openGate?$('#gateParent')?.value||'':'';
  const r=await request('studentContext',payload(),{protected:true,error:openGate?e=>{const err=$('#gateError');if(err)err.innerHTML=note(e.message,'error');else toast(e.message)}:undefined});
  if(r){applyStudent(r);render(false);if(openGate)openParentGate(selected);else toast('Data telah dimuat ulang.')}
@@ -433,6 +470,7 @@ async function handleForm(f){if(!f||busy)return;
 }
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const a=b.dataset.act,id=b.dataset.id;if(busy){e.preventDefault();return}e.preventDefault();
+ if(session||view!=='login'||['register','admin-login'].includes(a))armBackGuard();
  switch(a){
  case 'toggle-sound':soundEnabled=!soundEnabled;b.innerHTML=ico(soundEnabled?'volume':'volumeoff');b.setAttribute('aria-pressed',String(soundEnabled));b.classList.toggle('muted',!soundEnabled);break;
  case 'kids-login':data.kids=[];draft=blankDraft();registeredId=null;authKind='kids';nav('login');break;
@@ -442,7 +480,9 @@ document.addEventListener('click',async e=>{
  case 'submit-form':await handleForm(b.closest('form'));break;
  case 'suggest':captureIdentity();draft.username=suggest(draft.name);draft.manualUsername=false;$('#kidUsername').value=draft.username;updateAvailability();break;
  case 'toggle-pin':{const x=document.getElementById(b.dataset.target);x.type=x.type==='password'?'text':'password';b.innerHTML=ico(x.type==='password'?'eye':'eyeoff');break}
- case 'logout':if(view==='journal')await j4Guard(()=>logout());else await logout();break;
+ case 'logout':confirmLogout();break;
+ case 'logout-confirm':closeModal();await logout();break;
+ case 'registration-exit-confirm':closeModal();draft=blankDraft();authKind='kids';nav('login');break;
  case 'admin-tab':if(session?.role==='admin'&&['dashboard','kids','parents','programs','catalog','more'].includes(b.dataset.tab)){const changed=adminTab!==b.dataset.tab;adminTab=b.dataset.tab;closeDrawer();render();if(changed){sfx('tick');pwaShowNav('admin',adminTab==='more'?'Membuka menu lainnya':'Membuka menu admin');}}break;
  case 'admin-kpi':if(id==='parents')adminTab='parents';else{adminTab='kids';filters.status=id}render(false);pwaShowNav('admin','Membuka data akun');break;
  case 'admin-refresh':await adminRefresh();break;
@@ -472,7 +512,7 @@ document.addEventListener('click',async e=>{
  case 'j-day':if(journalState.journal.date!==id)await j4Guard(()=>j4Open(journalState.program.id,id));break;
  case 'j-month':await j4MonthMove(Number(id));break;
  case 'j-home':await j4Guard(()=>{journalState=null;journalDirty=false;nav('programs')});break;
- case 'j-reload':await j4Guard(()=>j4Open(journalState.program.id,journalState.journal.date));break;
+ case 'j-reload':await j4Guard(()=>j4Open(journalState.program.id,journalState.journal.date,true));break;
  case 'j-parent':await j4Guard(()=>{journalState=null;journalDirty=false;nav('welcome');openParentGate()});break;
  case 'j-discard':{const fn=journalPending;journalPending=null;closeModal();if(fn)await fn();break}
  case 'j-check':j4Toggle(id,b);break;
@@ -496,6 +536,7 @@ document.addEventListener('click',async e=>{
  case 'p5-verify-open':confirm_('Submit verifikasi?','Seluruh keputusan akan dikunci. Poin dihitung dari kegiatan yang sesuai dan bobot katalog.','p5-verify-confirm','','Ya, submit verifikasi');break;
  case 'p5-verify-confirm':await p5ReviewSave(true);break;
  case 'p5-reward-open':if(view==='journal')await j4Guard(()=>p5RewardOpen());else await p5RewardOpen();break;
+ case 'p5-reward-refresh':await p5RewardOpen(false,true);break;
  case 'p5-reward-back':nav('welcome');break;
  case 'p5-reward-parent':openParentGate();break;
  case 'p5-redeem-open':p5RedeemOpen(id,Number(b.dataset.index));break;
@@ -695,7 +736,24 @@ function journalHome(){
  ${j.autoHoliday?'<div class="j4-empty"><span>☀</span><h3>Hari libur!</h3><p>Hari ini tidak perlu mengisi jurnal.</p></div>':j.status==='FUTURE'?'<div class="j4-empty"><span>◷</span><h3>Hari belum tiba</h3><p>Jurnal dapat diisi pada tanggalnya atau setelahnya.</p></div>':`${j.editable?`<div class="j4-holiday-option"><div><b>Tandai hari libur</b><small>Jika hari libur, jurnal tidak dikirim untuk verifikasi.</small></div><button class="btn btn-secondary btn-sm ${j.holiday?'j4-red':''}" data-act="j-holiday">${j.holiday?'Batalkan libur':'Tandai libur'}</button></div>`:''}${holiday?'<div class="j4-empty"><span>☀</span><h3>Hari ditandai libur</h3><p>Simpan draf agar kalender berwarna merah setelah dibuka kembali.</p></div>':`<div class="j4-activity-progress"><div><strong>${n} dari ${tasks.length} aktivitas selesai</strong><small>${j.status==='SUBMITTED'?'Sudah dikirim kepada wali.':'Isi aktivitasmu hari ini, ya!'}</small></div><span>${tasks.length?Math.round(n/tasks.length*100):0}%</span></div><div class="j4-progress"><i style="width:${tasks.length?n/tasks.length*100:0}%"></i></div>${j4Tree(j.tree,j.editable)}`}`}${j.editable?`<div class="j4-save"><p>${j.holiday?'Simpan status libur.':'Draf dapat diubah. Setelah dikirim, jurnal tidak dapat diubah.'}</p><div><button class="btn btn-secondary" data-act="j-save">${ico('clipboard')} Simpan draf</button><button class="btn btn-primary" data-act="j-submit" ${j.holiday||!active?'disabled':''}>${ico('check')} Submit jurnal</button></div></div>`:j.status==='SUBMITTED'?note('Jurnal sudah dikirim. Poin belum diberikan sampai orang tua menyelesaikan verifikasi.','success'):j.status==='VERIFIED'?note('Jurnal terverifikasi · '+j.points+' poin · '+j.stars+' bintang.','success'):''}</section></div></main>`+footer();
 }
 function j4Apply(r){journalState={program:r.program,calendar:r.calendar,journal:r.journal};journalDirty=false;journalFlash='';const first=r.journal.tree[0]?.subcategories[0];journalExpanded=new Set(first?[first.id]:[]);}
-async function j4Open(id,date=''){const r=await request('journalOpen',payload({programId:id,date}),{protected:true});if(r){j4Apply(r);nav('journal')}}
+const journalSnapshots=new Map(), SNAPSHOT_TTL=30000;
+let walletAt=0;
+const cloneSnapshot=x=>JSON.parse(JSON.stringify(x));
+function journalSnapshotKey(id,date){return JSON.stringify([id,date||C.today()]);}
+function rememberJournal(r,id,date){
+ const snap={at:Date.now(),data:cloneSnapshot(r)};
+ for(const key of new Set([journalSnapshotKey(id,date),journalSnapshotKey(id,r.journal.date)])){journalSnapshots.delete(key);journalSnapshots.set(key,snap);}
+ while(journalSnapshots.size>6)journalSnapshots.delete(journalSnapshots.keys().next().value);
+}
+function setStudentWallet(w){p5Wallet=w;walletAt=Date.now();}
+async function j4Open(id,date='',force=false){
+ if(!session||session.role!=='kids'||parentAccess)return;
+ const key=journalSnapshotKey(id,date),cached=journalSnapshots.get(key);
+ if(!force&&cached&&Date.now()-cached.at<SNAPSHOT_TTL){j4Apply(cloneSnapshot(cached.data));nav('journal');return}
+ if(force)journalSnapshots.clear();
+ const r=await request('journalOpen',payload({programId:id,date}),{protected:true});
+ if(r){rememberJournal(r,id,date);j4Apply(r);nav('journal')}
+}
 function j4Guard(fn){if(!journalDirty){return fn()}journalPending=fn;confirm_('Perubahan belum disimpan','Jika dilanjutkan, perubahan yang belum disimpan akan hilang. Simpan draf terlebih dahulu jika ingin menyimpannya.','j-discard','','Lanjutkan tanpa simpan')}
 function j4MonthMove(n){const q=journalState;const a=q.calendar.month.split('-').map(Number),d=new Date(Date.UTC(a[0],a[1]-1+n,1)).toISOString().slice(0,7);const date=d===q.calendar.firstMonth&&q.program.start.startsWith(d)?q.program.start:d+'-01';return j4Guard(()=>j4Open(q.program.id,date))}
 function j4TaskFind(id){return j4Tasks(journalState.journal.tree).find(t=>t.id===id)}
@@ -723,7 +781,7 @@ function j4HolidayConfirm(){const j=journalState.journal;for(const t of j4Tasks(
 function j4SessionForm(id,index=-1){const j=journalState.journal,t=j4TaskFind(id);if(!j.editable||j.holiday||!t||t.inputType!=='DURATION')return;const s=t.sessions[index];showModal(`<h3>${s?'Ubah':'Tambah'} sesi</h3><p>${esc(t.name)} · Target ${t.targetMinutes} menit</p><form id="jSessionForm" class="form" data-id="${esc(id)}" data-index="${index}"><div class="form-error-summary" role="alert"></div><div class="field"><label>Durasi (menit)</label><input type="number" name="minutes" min="1" max="1440" value="${s?s.minutes:''}" required></div><div class="field"><label>Catatan (opsional)</label><textarea name="note" maxlength="120" rows="2">${esc(s?.note||'')}</textarea></div><div class="actions"><button type="button" class="btn btn-secondary" data-act="close-modal">Batal</button><button type="submit" class="btn btn-primary">Simpan sesi</button></div></form>`)}
 function j4SessionSave(f){const t=j4TaskFind(f.dataset.id),index=Number(f.dataset.index),v=Object.fromEntries(new FormData(f)),minutes=Number(v.minutes),note=String(v.note||'').trim();if(!t||!journalState.journal.editable||journalState.journal.holiday)return;if(!Number.isInteger(minutes)||minutes<1||minutes>1440||note.length>120||/^[=+\-@]/.test(note)||t.sessions.reduce((n,s,i)=>n+(i===index?0:s.minutes),0)+minutes>1440||index<0&&(t.sessions.length>=12||j4Tasks(journalState.journal.tree).reduce((n,x)=>n+x.sessions.length,0)>=60)){formErrors(f,{message:'Isi menit 1–1440 dan catatan valid; maksimal 12 sesi per aktivitas dan 60 per hari.'});return}const s={id:t.sessions[index]?.id||'',minutes,note};if(index<0)t.sessions.push(s);else t.sessions[index]=s;closeModal();sfx('tick');j4Change(t.id)}
 function j4SessionDelete(id,index){const t=j4TaskFind(id);if(t&&journalState.journal.editable&&t.sessions[index]){t.sessions.splice(index,1);sfx('undo');j4Change(id)}}
-async function j4Save(submit){const q=journalState,j=q.journal;if(!j.editable)return;closeModal();const entries=j.holiday?[]:j4Tasks(j.tree).filter(j4Activity).map(t=>({taskId:t.id,checked:t.checked,sessions:t.sessions.map(s=>({...s}))}));const r=await request(submit?'journalSubmit':'journalSave',payload({programId:q.program.id,date:j.date,revision:j.revision,catalogVersionId:j.catalogVersionId,holiday:j.holiday,entries}),{protected:true});if(r){const expanded=journalExpanded;j4Apply(r);journalExpanded=expanded;render(false);sfx(submit?'star':'tring');toast(submit?'Alhamdulillah! Jurnal dikirim ke orang tua.':'Draf berhasil disimpan.');}}
+async function j4Save(submit){const q=journalState,j=q.journal;if(!j.editable)return;closeModal();const entries=j.holiday?[]:j4Tasks(j.tree).filter(j4Activity).map(t=>({taskId:t.id,checked:t.checked,sessions:t.sessions.map(s=>({...s}))}));const r=await request(submit?'journalSubmit':'journalSave',payload({programId:q.program.id,date:j.date,revision:j.revision,catalogVersionId:j.catalogVersionId,holiday:j.holiday,entries}),{protected:true});if(r){const expanded=journalExpanded;rememberJournal(r,q.program.id,j.date);j4Apply(r);journalExpanded=expanded;render(false);sfx(submit?'star':'tring');toast(submit?'Alhamdulillah! Jurnal dikirim ke orang tua.':'Draf berhasil disimpan.');}}
 function j4GuardianTimer(){clearTimeout(guardianTimer);const ms=Math.min(guardianIdle*60000,Math.max(0,guardianDeadline-Date.now()));guardianTimer=setTimeout(()=>parentReturn(true),ms)}
 // Phase 5: local review editor, verified points, reward wallet, and one-round quiz.
 let p5Review=null,p5ReviewDirty=false,p5Pending=null,p5Wallet=null,p5ParentWallet=null,p5RedeemIntent=null,p5Quiz=null,p5QuizVoucher=null,p5QuizTopic='acak',p5QuizPicks=[],p5QuizIndex=0;
@@ -734,7 +792,7 @@ function p5Amount(unit,n){return unit==='rupiah'?'Rp'+p5Num(n):p5Num(n)+' '+unit
 function p5Stars(n){const x=Math.min(5,Math.max(0,Number(n)||0));return `<span class="p5-stars" aria-label="${x} dari 5 bintang">${'★'.repeat(x)}<span>${'☆'.repeat(5-x)}</span></span>`}
 function p5DecisionLabel(d){return d==='YES'?'<span class="p5-decision ok">✓ Sesuai</span>':d==='NO'?'<span class="p5-decision no">Tidak sesuai</span>':''}
 function p5ParentClear(){p5Review=null;p5ReviewDirty=false;p5ParentWallet=null;p5Pending=null}
-function p5ClearAll(){p5ParentClear();p5Wallet=null;p5RedeemIntent=null;p5Quiz=null;p5QuizVoucher=null;p5QuizPicks=[];p5QuizIndex=0}
+function p5ClearAll(){p5ParentClear();walletAt=0;p5Wallet=null;p5RedeemIntent=null;p5Quiz=null;p5QuizVoucher=null;p5QuizPicks=[];p5QuizIndex=0}
 function p5GuardReview(fn){if(!p5ReviewDirty)return fn();p5Pending=fn;confirm_('Pemeriksaan belum disimpan','Simpan pemeriksaan terlebih dahulu agar pilihan tidak hilang.','p5-discard','','Lanjut tanpa simpan')}
 function p5ParentNav(active){return `<nav class="p5-nav"><button class="btn ${active==='journal'?'btn-primary':'btn-secondary'}" data-act="p5-parent-home">${ico('clipboard')} Jurnal & pencapaian</button><button class="btn ${active==='vouchers'?'btn-primary':'btn-secondary'}" data-act="p5-parent-vouchers">${ico('gift')} Voucher reward</button></nav>`}
 function p5Stats(inbox){return `<section class="p5-stats"><div><small>Jurnal terverifikasi</small><strong>${p5Num(inbox.verified)}</strong></div><div><small>Menunggu verifikasi</small><strong class="p5-warn">${p5Num(inbox.pending)}</strong></div><div><small>Total poin diraih</small><strong>${p5Num(inbox.earned)}</strong></div><div><small>Rata-rata bintang</small><strong>${p5Num(inbox.averageStars)} <span class="p5-gold">★</span></strong></div></section>`}
@@ -772,11 +830,15 @@ function p5VoucherCard(v,parent=false){
  return `<article class="p5-voucher"><div class="p5-v-icon">${p5RewardSymbol(v.rewardId)}</div><div class="j4-grow"><b>${esc(v.name)} · ${esc(p5Amount(v.unit,v.quantity))}</b><small>MK-${esc(code)} · ${esc(v.date)} · ${p5Num(v.cost)} poin</small></div><span class="p5-v-status v-${esc(v.status.toLowerCase())}">${esc(status)}</span>${actions?`<div class="p5-v-actions">${actions}</div>`:''}</article>`;
 }
 function p5VoucherList(w,parent){const active=w.vouchers.filter(x=>!['USED','CANCELLED'].includes(x.status)),history=w.vouchers.filter(x=>['USED','CANCELLED'].includes(x.status));return `<section class="j-card p5-vouchers"><h2>Voucher aktif <span class="p5-mini-count">${active.length}</span></h2>${active.length?active.map(v=>p5VoucherCard(v,parent)).join(''):`<div class="p5-empty">Belum ada voucher aktif.</div>`}</section><section class="j-card p5-vouchers"><h2>Riwayat voucher</h2>${history.length?history.map(v=>p5VoucherCard(v,parent)).join(''):`<div class="p5-empty">Belum ada riwayat voucher.</div>`}</section>`}
-function rewardHome5(){const w=p5Wallet;return header()+`<main class="j-shell"><nav class="p5-nav"><button class="btn btn-secondary" data-act="p5-reward-back">${ico('back')} Jurnal</button><button class="btn btn-secondary" data-act="p5-reward-open">${ico('refresh')} Muat ulang</button></nav>${p5WalletHeader(w)}<div class="p5-section-head"><div><h2>Pilih reward favoritmu</h2><p>Pekan ${esc(w.week.start)} – ${esc(w.week.end)}</p></div></div><div class="p5-reward-grid">${w.rewards.map(r=>p5RewardCard(r,w)).join('')||note('Belum ada reward aktif.')}</div>${p5VoucherList(w,false)}</main>`+footer()}
+function rewardHome5(){const w=p5Wallet;return header()+`<main class="j-shell"><nav class="p5-nav"><button class="btn btn-secondary" data-act="p5-reward-back">${ico('back')} Jurnal</button><button class="btn btn-secondary" data-act="p5-reward-refresh">${ico('refresh')} Muat ulang</button></nav>${p5WalletHeader(w)}<div class="p5-section-head"><div><h2>Pilih reward favoritmu</h2><p>Pekan ${esc(w.week.start)} – ${esc(w.week.end)}</p></div></div><div class="p5-reward-grid">${w.rewards.map(r=>p5RewardCard(r,w)).join('')||note('Belum ada reward aktif.')}</div>${p5VoucherList(w,false)}</main>`+footer()}
 function parentVoucherHome5(){const w=p5ParentWallet;return header()+`<main class="j-shell">${p5ParentNav('vouchers')}<div class="p5-review-title"><div><p class="eyebrow">Ruang orang tua</p><h1>Voucher ${esc(session.kid.name)}</h1><p>Konfirmasi reward setelah diberikan kepada anak, atau batalkan voucher yang belum digunakan.</p></div><button class="btn btn-secondary btn-sm" data-act="p5-parent-vouchers">${ico('refresh')} Muat ulang</button></div>${p5WalletHeader(w,true)}${p5VoucherList(w,true)}</main>`+footer()}
-async function p5RewardOpen(parent=false){
+async function p5RewardOpen(parent=false,force=false){
+ if(!session||session.role!=='kids')return;
+ if(!parent&&!parentAccess&&!force&&!p5RedeemIntent?.sent&&p5Wallet&&walletAt&&Date.now()-walletAt<SNAPSHOT_TTL){
+  if(view==='journal'){journalState=null;journalDirty=false}nav('reward');return;
+ }
  const r=await request(parent?'parentRewardOpen':'rewardOpen',payload(parent?{parentToken:parentAccess?.token}:{}),{protected:true,parent});
- if(!r)return;if(parent){if(!parentAccess)return;p5ParentWallet=r.wallet;j4GuardianTimer();nav('parent-vouchers')}else{if(view==='journal'){journalState=null;journalDirty=false}p5Wallet=r.wallet;if(p5RedeemIntent&&r.wallet.vouchers.some(v=>v.clientKey===p5RedeemIntent.key))p5RedeemIntent=null;nav('reward')}
+ if(!r)return;if(parent){if(!parentAccess)return;p5ParentWallet=r.wallet;j4GuardianTimer();nav('parent-vouchers')}else{if(view==='journal'){journalState=null;journalDirty=false}setStudentWallet(r.wallet);if(p5RedeemIntent&&r.wallet.vouchers.some(v=>v.clientKey===p5RedeemIntent.key))p5RedeemIntent=null;nav('reward')}
 }
 function p5ClientKey(){try{if(window.crypto?.randomUUID)return window.crypto.randomUUID()}catch{}return 'redeem-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)+'-'+Math.random().toString(36).slice(2)}
 function p5RedeemOpen(id,steps){
@@ -786,9 +848,9 @@ function p5RedeemOpen(id,steps){
  p5RedeemIntent=p5RedeemIntent||{id,steps,key:p5ClientKey()};
  showModal(`<h3>Tukar poin?</h3><p>Reward yang akan kamu dapatkan:</p><div class="p5-confirm-reward"><span>${p5RewardSymbol(id)}</span><div><b>${esc(r.name)}</b><strong>${esc(p5Amount(r.unit,r.quantityPerStep*steps))}</strong><small>${p5Num(r.cost*steps)} poin akan dikurangi.</small></div></div><div class="actions"><button class="btn btn-secondary" data-act="p5-redeem-cancel">Batal</button><button class="btn btn-primary" data-act="p5-redeem-confirm">Ya, tukar</button></div>`)
 }
-async function p5RedeemConfirm(){const x=p5RedeemIntent;if(!x)return;closeModal();x.sent=true;const r=await request('rewardRedeem',payload({rewardId:x.id,steps:x.steps,requestKey:x.key}),{protected:true,error:e=>{if(['VALIDATION','NOT_FOUND'].includes(e.code))p5RedeemIntent=null;toast(e.message||'Periksa hasil penukaran sebelum mengulang.')}});if(!r)return;p5RedeemIntent=null;p5Wallet=r.wallet;render(false);sfx('star');toast('Voucher berhasil ditukar!')}
-async function p5RewardResume(id){const r=await request('rewardResume',payload({voucherId:id}),{protected:true});if(r){p5Wallet=r.wallet;render(false);sfx('star');toast('Voucher siap digunakan.')}}
-async function p5ResolveVoucher(id,action){closeModal();const r=await request('parentVoucherResolve',payload({parentToken:parentAccess?.token,voucherId:id,action}),{protected:true,parent:true});if(!r||!parentAccess)return;p5ParentWallet=r.wallet;p5Wallet=r.wallet;if(parentAccess.inbox)Object.assign(parentAccess.inbox,{balance:r.wallet.balance,earned:r.wallet.earned,spent:r.wallet.spent,readyVouchers:r.wallet.readyVouchers});j4GuardianTimer();render(false);sfx('star');toast(action==='CANCELLED'?'Voucher dibatalkan. Poin dikembalikan.':'Voucher ditandai sudah digunakan.')}
+async function p5RedeemConfirm(){const x=p5RedeemIntent;if(!x)return;closeModal();x.sent=true;const r=await request('rewardRedeem',payload({rewardId:x.id,steps:x.steps,requestKey:x.key}),{protected:true,error:e=>{if(['VALIDATION','NOT_FOUND'].includes(e.code))p5RedeemIntent=null;toast(e.message||'Periksa hasil penukaran sebelum mengulang.')}});if(!r)return;p5RedeemIntent=null;setStudentWallet(r.wallet);render(false);sfx('star');toast('Voucher berhasil ditukar!')}
+async function p5RewardResume(id){const r=await request('rewardResume',payload({voucherId:id}),{protected:true});if(r){setStudentWallet(r.wallet);render(false);sfx('star');toast('Voucher siap digunakan.')}}
+async function p5ResolveVoucher(id,action){closeModal();const r=await request('parentVoucherResolve',payload({parentToken:parentAccess?.token,voucherId:id,action}),{protected:true,parent:true});if(!r||!parentAccess)return;p5ParentWallet=r.wallet;setStudentWallet(r.wallet);if(parentAccess.inbox)Object.assign(parentAccess.inbox,{balance:r.wallet.balance,earned:r.wallet.earned,spent:r.wallet.spent,readyVouchers:r.wallet.readyVouchers});j4GuardianTimer();render(false);sfx('star');toast(action==='CANCELLED'?'Voucher dibatalkan. Poin dikembalikan.':'Voucher ditandai sudah digunakan.')}
 function p5QuizVisual(v){if(!v?.groups?.length)return '';return `<div class="p5-math-visual" aria-label="Ilustrasi soal">${v.groups.map((g,i)=>`${i&&v.between?`<span class="p5-operator">${esc(v.between)}</span>`:''}<div class="p5-math-group"><div class="p5-math-tokens">${g.tokens.map(t=>`<span>${esc(t)}</span>`).join('')}</div><small>${esc(g.label)}</small></div>`).join('')}</div>`}
 function quizHome5(){
  let body='';
@@ -798,8 +860,8 @@ function quizHome5(){
  return header()+`<main class="j-shell p5-quiz"><button class="btn btn-secondary" data-act="p5-quiz-back">${ico('back')} Kembali ke reward</button><section class="j-card p5-quiz-card">${body}</section></main>`+footer()
 }
 async function p5QuizOpen(id){const v=p5Wallet?.vouchers.find(x=>x.id===id);if(!v||v.rewardId!=='quiz')return;p5QuizVoucher=id;p5Quiz=null;p5QuizPicks=[];p5QuizIndex=0;p5QuizTopic='acak';if(v.status==='READY')nav('quiz');else await p5QuizStart()}
-async function p5QuizStart(){const r=await request('quizStart',payload({voucherId:p5QuizVoucher,topic:p5QuizTopic}),{protected:true});if(!r)return;p5Quiz=r.quiz;p5QuizPicks=[];p5QuizIndex=0;if(r.wallet)p5Wallet=r.wallet;else if(p5Wallet){const v=p5Wallet.vouchers.find(x=>x.id===p5QuizVoucher);if(v)v.status='PLAYING'}nav('quiz');sfx('star')}
-async function p5QuizFinish(){if(!p5Quiz||p5QuizPicks.filter(Number.isInteger).length!==p5Quiz.total)return;const r=await request('quizFinish',payload({voucherId:p5Quiz.voucherId,attemptId:p5Quiz.attemptId,picks:p5QuizPicks}),{protected:true});if(!r)return;p5Quiz=r.quiz;p5Wallet=r.wallet;render(true);sfx('star')}
+async function p5QuizStart(){const r=await request('quizStart',payload({voucherId:p5QuizVoucher,topic:p5QuizTopic}),{protected:true});if(!r)return;p5Quiz=r.quiz;p5QuizPicks=[];p5QuizIndex=0;if(r.wallet)setStudentWallet(r.wallet);else if(p5Wallet){const v=p5Wallet.vouchers.find(x=>x.id===p5QuizVoucher);if(v)v.status='PLAYING'}nav('quiz');sfx('star')}
+async function p5QuizFinish(){if(!p5Quiz||p5QuizPicks.filter(Number.isInteger).length!==p5Quiz.total)return;const r=await request('quizFinish',payload({voucherId:p5Quiz.voucherId,attemptId:p5Quiz.attemptId,picks:p5QuizPicks}),{protected:true});if(!r)return;p5Quiz=r.quiz;setStudentWallet(r.wallet);render(true);sfx('star')}
 function p5QuizBack(){if(p5Quiz?.status==='PLAYING'&&p5QuizPicks.some(Number.isInteger)){confirm_('Kembali ke reward?','Jawaban belum dikirim. Kamu dapat melanjutkan voucher, tetapi jawaban ronde ini perlu diisi kembali.','p5-quiz-back-confirm','','Kembali');return}p5Quiz=null;p5QuizPicks=[];nav('reward')}
 
 async function openRegistration(){if(!schoolList.length){const r=await request('schools',{});if(!r)return;schoolList=r.schools||[];data.schools=schoolList;if(!schoolList.length){toast('Daftar sekolah belum tersedia. Hubungi admin.');return}}draft=blankDraft();nav('reg1')}
