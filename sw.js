@@ -1,0 +1,13 @@
+/* MuKi PWA shell cache. NO student, guardian, RPC, PIN, session or voucher data in Cache Storage. */
+const CACHE_PREFIX='muki-demo:'+self.registration.scope+':';
+const CACHE=CACHE_PREFIX+'6.1.2';
+const ASSETS=['./','./index.html','./phase5.css?v=6.1.2','./mobile.css?v=6.1.2','./app.js?v=6.1.2','./pwa.js?v=6.1.2','./demo-client.js?v=6.1.2','./demo-worker.js?v=6.1.2','./manifest.webmanifest','./assets/logo.svg','./assets/boy.webp','./assets/girl.webp','./assets/tring.mp3','./assets/icon-192.png','./assets/icon-512.png','./assets/icon-maskable-512.png'];
+const ALLOWED=new Set(ASSETS.map(a=>new URL(a,self.registration.scope).href));
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS))));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith(CACHE_PREFIX)&&key!==CACHE)await caches.delete(key);await self.clients.claim()})()));
+self.addEventListener('fetch',e=>{
+ const r=e.request;
+ if(r.method!=='GET'||!ALLOWED.has(r.url))return; // API requests always bypass service worker
+ if(r.mode==='navigate'){e.respondWith(fetch(r).catch(()=>caches.open(CACHE).then(c=>c.match('./index.html'))));return}
+ e.respondWith(caches.open(CACHE).then(async c=>(await c.match(r))||fetch(r)));
+});
