@@ -13,6 +13,6 @@
  };
  sync();
  if('serviceWorker' in navigator&&window.isSecureContext&&location.protocol!=='file:'){
-  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>console.warn('MisiBaik shell cache belum aktif.')));
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>console.warn('MisiBaik shell cache belum aktif.')));
  }
 })();

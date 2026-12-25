@@ -1,6 +1,6 @@
 
 (()=>{'use strict';const $=s=>document.querySelector(s),root=$('#app'),overlay=$('#overlays');
-const ASSET={logo:'assets/logo.svg',boy:'assets/boy.webp',girl:'assets/girl.webp'};
+const ASSET={logo:'assets/logo-misibaik.svg',boy:'assets/musa-salam.webp',girl:'assets/girl.webp'};
 const icons={
  user:'<path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/>',
  lock:'<rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/>',
@@ -107,7 +107,7 @@ function openParentModal(fromDrawer=false,parentId=''){if(fromDrawer)captureDraw
 <div class="field"><label for="newParentName">Nama wali <span class="req">*</span></label><input id="newParentName" name="name" maxlength="100" value="${esc(p?.name||'')}" required placeholder="Nama orang tua atau wali">${fieldError('name')}</div>
 <div class="field"><label for="newParentPhone">Nomor HP / WhatsApp <span class="req">*</span></label><input id="newParentPhone" name="phone" type="tel" autocomplete="tel" maxlength="25" value="${esc(p?.phone||'')}" required placeholder="08xxxxxxxxxx"><span class="hint">Gunakan nomor WhatsApp aktif, format lokal atau internasional.</span>${fieldError('phone')}</div>
 <div class="field"><label for="newParentEmail">Email <span class="req">*</span></label><input id="newParentEmail" name="email" type="email" autocomplete="email" maxlength="120" value="${esc(p?.email||'')}" required placeholder="nama@example.com">${fieldError('email')}</div>
-<div class="field"><label for="newParentCode">Kode keluarga <span class="req">*</span></label><input id="newParentCode" name="code" value="${esc(p?.code||'MUKI-'+C.randomPin().slice(0,5))}" maxlength="30" required>${fieldError('code')}</div>
+<div class="field"><label for="newParentCode">Kode keluarga <span class="req">*</span></label><input id="newParentCode" name="code" value="${esc(p?.code||'MISIBAIK-'+C.randomPin().slice(0,5))}" maxlength="30" required>${fieldError('code')}</div>
 <div class="actions"><button class="btn btn-secondary" type="button" data-act="close-modal">Batal</button><button class="btn btn-primary" type="button" data-act="submit-form">Simpan wali</button></div></form>`)}
 
 function gatePinField(id,name,label,autocomplete='off'){
@@ -136,14 +136,14 @@ function pwaGuardianAccess(){
  if(session?.role!=='kids'||parentAccess||view==='quiz')return '';
  return `<div class="pwa-guardian-access"><button type="button" class="pwa-guardian-button" data-act="pwa-parent"><span class="pwa-guardian-icon">${ico('lock')}</span><span class="pwa-guardian-label"><b>Ruang Orang Tua</b><small>Akses khusus dengan PIN wali</small></span><span class="pwa-guardian-arrow">${ico('chevron')}</span></button></div>`;
 }
-function header(){return `<header class="top pwa-top"><div class="brand"><img src="${ASSET.logo}" alt="MisiBaik"></div>${session?`<div class="header-actions"><span class="top-note"><span class="dot"></span> ${esc(session.role==='admin'?'Admin':parentAccess?'Ruang Orang Tua':session.kid?.name||'Kids')}</span><button aria-label="${parentAccess?'Kembali ke siswa':'Keluar'}" class="btn btn-secondary btn-sm pwa-head-action" data-act="${parentAccess?'parent-return':'logout'}">${ico(parentAccess?'back':'logout')} <span>${parentAccess?'Kembali ke siswa':'Keluar'}</span></button></div>`:'<span class="top-note"><span class="dot"></span> PWA DEV</span>'}${soundControl()}</header>`+pwaGuardianAccess()}
+function header(){return `<header class="top pwa-top"><div class="brand"><img src="${ASSET.logo}" alt="MisiBaik"></div>${session?`<div class="header-actions"><span class="top-note"><span class="dot"></span> ${esc(session.role==='admin'?'Admin':parentAccess?'Ruang Orang Tua':session.kid?.name||'Kids')}</span><button aria-label="${parentAccess?'Kembali ke siswa':'Keluar'}" class="btn btn-secondary btn-sm pwa-head-action" data-act="${parentAccess?'parent-return':'logout'}">${ico(parentAccess?'back':'logout')} <span>${parentAccess?'Kembali ke siswa':'Keluar'}</span></button></div>`:'<span class="top-note"><span class="dot"></span> MisiBaik DEV</span>'}${soundControl()}</header>`+pwaGuardianAccess()}
 function pwaTabs(){
  if(session?.role==='admin'&&view==='admin')return adminBottomTabs();
  if(session?.role!=='kids'||view==='quiz')return '';
  const tabs=parentAccess?[['parent','clipboard','Jurnal','p5-parent-home'],['parent-vouchers','gift','Voucher','p5-parent-vouchers']]:[['welcome','home','Beranda','pwa-home'],['journal','calendar','Jurnal','pwa-journal'],['reward','gift','Reward','p5-reward-open'],['parent','shield','Orang Tua','pwa-parent']];
  return `<nav class="pwa-tabbar" aria-label="Navigasi utama">${tabs.map(([page,icon,label,act])=>{const active=view===page||page==='journal'&&view==='programs'||page==='parent'&&view==='parent-review';return `<button type="button" data-act="${act}" class="${active?'on':''}" aria-current="${active?'page':'false'}"><span>${ico(icon)}</span><b>${label}</b></button>`}).join('')}</nav>`
 }
-function footer(){return '<footer class="footer pwa-footer">MisiBaik · PWA UAT 6.2.1</footer>'+pwaTabs()}
+function footer(){return '<footer class="footer pwa-footer">MisiBaik · PWA UAT 6.2.1.1</footer>'+pwaTabs()}
 async function rpc(action,payload={}){
  return window.MisiBaikApi.call(action,payload);
 }

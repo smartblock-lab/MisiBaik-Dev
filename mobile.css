@@ -284,5 +284,7 @@ body[data-page=welcome] .pwa-guardian-access,body[data-page=programs] .pwa-guard
 }
 
 /* MisiBaik wordmark */
-.pwa-top .brand img{width:153px;max-width:40vw;height:auto}
-@media(max-width:600px){.pwa-top .brand img{width:128px}}
+.pwa-top .brand img{width:168px;max-width:40vw;height:auto}
+@media(max-width:600px){.pwa-top .brand img{width:140px}}
+
+@media(max-width:360px){.pwa-top .brand img{width:120px}}
