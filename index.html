@@ -3,32 +3,33 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; connect-src 'self' https://*.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="theme-color" content="#167657">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="MuKi">
-<meta name="description" content="Jurnal kebaikan harian Muslim Kids">
-<title>MuKi — Demo PWA</title>
+<meta name="apple-mobile-web-app-title" content="MisiBaik">
+<meta name="description" content="Jurnal kebaikan harian anak">
+<title>MisiBaik — Kebaikan kecil, setiap hari</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="phase5.css?v=6.1.2">
-<link rel="stylesheet" href="mobile.css?v=6.1.4">
-<script defer src="pwa.js?v=6.1.2"></script>
-<script defer src="demo-client.js?v=6.1.2"></script>
-<script defer src="app.js?v=6.1.4"></script>
-<script defer src="select-ui.js?v=6.1.4"></script>
+<link rel="stylesheet" href="phase5.css?v=6.2.1">
+<link rel="stylesheet" href="mobile.css?v=6.2.1">
+<script defer src="pwa.js?v=6.2.1"></script>
+<script defer src="api-config.js?v=6.2.1"></script>
+<script defer src="api-client.js?v=6.2.1"></script>
+<script defer src="app.js?v=6.2.1"></script>
+<script defer src="select-ui.js?v=6.2.1"></script>
 </head>
 <body>
-<div id="app"><div class="pwa-boot"><img src="assets/icon-192.png" width="100" alt="MuKi"><h1>MuKi</h1><p>Menyiapkan jurnalmu…</p></div></div>
+<div id="app"><div class="pwa-boot"><img src="assets/icon-192.png" width="100" alt="MisiBaik"><h1>MisiBaik</h1><p>Menyiapkan jurnalmu…</p></div></div>
 <div id="overlays"></div>
 <div id="pwaNavLoading" class="pwa-nav-loading" role="status" aria-live="polite" hidden></div>
 <div id="mukiTaskFX" class="muki-task-fx" aria-hidden="true" hidden></div>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-<div id="busy-bar" role="status" hidden>Menyiapkan data demo MuKi…</div>
+<div id="busy-bar" role="status" hidden>Menyiapkan data MisiBaik…</div>
 <div id="mukiLoadingLayer" class="muki-layer" hidden><section id="mukiLoading" class="muki-loading" tabindex="-1" role="dialog" aria-labelledby="mukiLoadTitle" aria-describedby="mukiLoadSub" aria-modal="true"></section></div>
-<div class="pwa-connection" id="pwaConnection" role="status" hidden>Koneksi terputus. Demo tetap dapat digunakan jika aset sudah tersimpan.</div>
-<noscript>Aktifkan JavaScript untuk membuka MuKi.</noscript>
+<div class="pwa-connection" id="pwaConnection" role="status" hidden>Koneksi terputus. Sambungkan internet untuk masuk atau menyimpan aktivitas.</div>
+<noscript>Aktifkan JavaScript untuk membuka MisiBaik.</noscript>
 </body>
 </html>

@@ -6,13 +6,13 @@
  window.addEventListener('online',sync);window.addEventListener('offline',sync);
  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;});
  window.addEventListener('appinstalled',()=>{installEvent=null;sync();});
- window.MuKiPWA={
+ window.MisiBaikPWA={
   installed:standalone,
   async install(){if(standalone())return 'installed';if(!installEvent)return 'manual';const e=installEvent;installEvent=null;try{await e.prompt();const result=await e.userChoice;return result.outcome||'manual'}catch{return 'manual'}},
   secure:()=>window.isSecureContext
  };
  sync();
  if('serviceWorker' in navigator&&window.isSecureContext&&location.protocol!=='file:'){
-  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>console.warn('MuKi shell cache belum aktif.')));
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>console.warn('MisiBaik shell cache belum aktif.')));
  }
 })();

@@ -282,3 +282,7 @@ body[data-page=welcome] .pwa-guardian-access,body[data-page=programs] .pwa-guard
  .parent-map-row .parentcheck .meta{display:block;line-height:1.5}
  .parent-map-row>.table-action{margin-left:auto;min-height:40px}
 }
+
+/* MisiBaik wordmark */
+.pwa-top .brand img{width:153px;max-width:40vw;height:auto}
+@media(max-width:600px){.pwa-top .brand img{width:128px}}
