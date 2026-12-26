@@ -423,3 +423,23 @@ body[data-page=welcome] .pwa-guardian-access,body[data-page=programs] .pwa-guard
 .mb-report-actions>.btn{min-width:0;min-height:44px;white-space:normal;text-align:center;justify-content:center;text-decoration:none;line-height:1.25}
 .mb-report-actions>.btn:only-child{grid-column:1/-1}
 .mb-report-ready>.block{margin-top:10px}
+
+/* Program-specific evaluation builder, shared MisiBaik modal patterns. */
+.mb-template-modal{max-width:680px}
+.mb-template-status{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.mb-template-toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:14px 0 8px}
+.mb-template-toolbar h4,.mb-template-notes h4{margin:0 0 4px;color:var(--ink,#17483a)}
+.mb-template-toolbar small{font-size:12px;color:#63766d}
+.mb-template-toolbar .btn{flex-shrink:0}
+.mb-template-item{padding:10px;border:1px solid #dce6dd;border-radius:12px;background:#f9fbf8;margin-bottom:8px;min-width:0}
+.mb-template-item-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.mb-template-item-head label,.mb-template-notes label{font-size:13px;font-weight:700}
+.mb-template-controls{display:flex;gap:5px;flex-shrink:0}
+.mb-template-controls .btn{min-width:40px;min-height:40px;padding:6px 9px}
+.mb-template-remove{color:#a83f3f}
+.mb-template-item textarea,.mb-template-notes input{width:100%;box-sizing:border-box;min-width:0;border:1px solid #d3e0d6;border-radius:10px;padding:10px 12px;font:inherit;color:#17483a;background:#fff;line-height:1.4}
+.mb-template-notes{display:grid;gap:8px;margin:16px 0}
+.mb-template-modal .actions{display:flex;justify-content:center;gap:10px;margin-top:12px}
+.mb-template-modal .actions .btn{flex:1 1 0;min-width:0;white-space:normal}
+.mb-template-modal textarea[readonly],.mb-template-modal input[readonly]{background:#f1f5f0}
+@media(max-width:480px){.mb-template-controls .btn{min-width:44px;min-height:44px}.mb-template-toolbar .btn{min-height:44px;font-size:12px}}

@@ -135,10 +135,10 @@
       page.drawLine({start:{x:M,y:y-height},end:{x:W-M,y:y-height},color:palette.line,thickness:.5});y-=height;
     }y-=12;
     async function notes(heading,text){
-      await ensure(42);await title(heading);await paragraph(clean(text).trim()||'Tidak ada catatan.',11,palette.ink);
+      const lines=wrap(heading,CW,15,bold);await ensure(lines.length*20+30);y=await multi(lines,M,y,15,bold,palette.ink,20);y-=6;await paragraph(clean(text).trim()||'Tidak ada catatan.',11,palette.ink);
     }
-    await notes('Hal baik yang sudah berkembang',evaluation.positive);
-    await notes('Hal yang perlu ditingkatkan',evaluation.improvement);
+    await notes(evaluation.positiveLabel||'Hal baik yang sudah berkembang',evaluation.positive);
+    await notes(evaluation.improvementLabel||'Hal yang perlu ditingkatkan',evaluation.improvement);
     await paragraph('Dievaluasi oleh: '+(evaluation.guardian||'Orang tua / wali')+'  |  '+date(evaluation.submittedAt),9);
   }else{
     await ensure(72);await title('Evaluasi orang tua / wali');await paragraph('Evaluasi akhir belum final. Penilaian dan catatan draf tidak dicantumkan. Cetak kembali raport setelah evaluasi disubmit.',11,palette.ink);
