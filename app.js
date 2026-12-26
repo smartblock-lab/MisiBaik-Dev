@@ -178,7 +178,7 @@ function pwaTabs(){
  const tabs=parentAccess?[['parent','clipboard','Jurnal','p5-parent-home'],['parent-dashboard','chart','Capaian','mb-dashboard'],['parent-vouchers','gift','Voucher','p5-parent-vouchers'],['parent-evaluation','book','Evaluasi','mb-evaluations']]:[['welcome','home','Beranda','pwa-home'],['journal','calendar','Jurnal','pwa-journal'],['reward','gift','Reward','p5-reward-open'],['parent','shield','Orang Tua','pwa-parent']];
  return `<nav class="pwa-tabbar" aria-label="Navigasi utama">${tabs.map(([page,icon,label,act])=>{const active=view===page||page==='journal'&&view==='programs'||page==='parent'&&view==='parent-review'||page==='parent-evaluation'&&view==='parent-evaluation-form';return `<button type="button" data-act="${act}" class="${active?'on':''}" aria-current="${active?'page':'false'}"><span>${ico(icon)}</span><b>${label}</b></button>`}).join('')}</nav>`
 }
-function footer(){return '<footer class="footer pwa-footer">MisiBaik · PWA UAT 6.2.2.1</footer>'+pwaTabs()}
+function footer(){return '<footer class="footer pwa-footer">MisiBaik · PWA UAT 6.2.2.2</footer>'+pwaTabs()}
 async function rpc(action,payload={}){
  return window.MisiBaikApi.call(action,payload);
 }
@@ -188,6 +188,8 @@ let mukiLoaderTimer=null,mukiLongTimer=null,mukiWaitTimer=null,mukiLoaderEpoch=0
 const MUKI_MIN_LOADING_MS=0;
 let mukiLastRpcEnd=0,pwaNavTimer=null,pwaFxTimer=null;
 const MUKI_LOADING_COPY={
+ parentProgramReport:['Menyiapkan raport PDF','Memuat hasil pencapaian program anak.'],
+ adminProgramReport:['Menyiapkan raport PDF','Memuat hasil pencapaian siswa.'],
  parentDashboard:['Memuat pencapaian','Menyiapkan ringkasan jurnal anak.'],
  parentEvaluations:['Membuka evaluasi','Memeriksa periode program.'],
  parentEvaluationOpen:['Membuka lembar evaluasi','Menyiapkan penilaian kebiasaan anak.'],
@@ -234,7 +236,7 @@ const MUKI_LOADING_COPY={
  programClose:['Menutup program','Menyimpan status tanpa menghapus riwayat.'],
  logout:['Sampai jumpa, Kids!','Menutup sesi dengan aman.']
 };
-const MUKI_READ_ACTIONS=new Set(['schools','studentContext','studentProgram','journalOpen','parentInbox','parentJournal','rewardOpen','parentRewardOpen','adminState','catalogGet','parentDashboard','parentEvaluations','parentEvaluationOpen','adminMonitoring','adminEvaluationDetail']);
+const MUKI_READ_ACTIONS=new Set(['schools','studentContext','studentProgram','journalOpen','parentInbox','parentJournal','rewardOpen','parentRewardOpen','adminState','catalogGet','parentDashboard','parentEvaluations','parentEvaluationOpen','adminMonitoring','adminEvaluationDetail','parentProgramReport','adminProgramReport']);
 function loaderView(){
  return `<img class="muki-load-logo" src="${ASSET.logo}" alt="MisiBaik">
  <div class="muki-load-scene" aria-hidden="true"><span class="muki-load-spark s1">✦</span><span class="muki-load-spark s2">✧</span><span class="muki-load-spark s3">✦</span><img class="muki-load-character boy" src="${ASSET.boy}" alt=""><img class="muki-load-character girl" src="${ASSET.girl}" alt=""></div>
@@ -457,7 +459,7 @@ function mbParentRows(){
  return mbPageSummary(page)+`<div class="table-wrap muki-records record-parents"><table class="grid-table parent-master-table"><thead><tr><th>Nama wali</th><th>Nomor HP</th><th>Email</th><th>Kode keluarga</th><th>Anak terhubung</th><th>PIN wali</th><th>Action</th></tr></thead><tbody>${page.rows.map(p=>`<tr><td data-label="Nama wali"><b>${esc(p.name)}</b></td><td data-label="Nomor HP">${esc(p.phone)}</td><td data-label="Email">${esc(p.email)}</td><td data-label="Kode keluarga"><code>${esc(p.code)}</code> <button class="link" data-act="copy-code" data-id="${esc(p.id)}">Salin</button></td><td data-label="Anak terhubung">${esc(data.kids.filter(k=>k.parentIds.includes(p.id)&&k.relationVerified).map(k=>k.name).join(', ')||'—')}</td><td data-label="PIN wali">${parentPinBadge(p)}</td><td data-label="Action"><div class="parent-pin-actions"><button class="table-action" data-act="edit-parent" data-id="${esc(p.id)}">Ubah</button><button class="table-action" data-act="admin-parent-activation" data-id="${esc(p.id)}">${p.pinState==='active'?'Reset PIN':'Aktivasi PIN'}</button></div></td></tr>`).join('')||'<tr><td colspan="7" class="empty">Tidak ada wali sesuai pencarian.</td></tr>'}</tbody></table></div>`+mbPager(page);
 }
 function parentsList(){return `<section class="admin-card mb-directory"><div class="toolbar mb-section-head"><h2>Master orang tua / wali</h2><button class="btn btn-primary btn-sm" data-act="add-parent">${ico('plus')} Tambah wali</button></div><div class="mb-directory-filter">${mbSearchBox('mb-parent-search',mbParentSearch,'Cari nama, HP, email atau kode')}</div><div id="mb-parent-list">${mbParentRows()}</div></section>`}
-function adminPanel(){return header()+`<main class="admin-shell"><div class="admin-head"><div><p class="eyebrow">Administrator</p><h1>Admin MisiBaik</h1></div>${adminTab==='evaluation'?'':`<button class="btn btn-secondary btn-sm mb-refresh" aria-label="Muat ulang data admin" data-act="admin-refresh">${ico('refresh')} <span>Muat ulang</span></button>`}</div>${adminTabs()}${adminTab==='dashboard'?adminDashboard()+p3DashboardPrograms()+`<section class="admin-card mb-block"><h2>Monitoring program</h2><p>Lihat pencapaian jurnal dan evaluasi akhir siswa.</p><button class="btn btn-primary" data-act="mb-admin">Lihat monitoring ${ico('arrow')}</button></section>`:adminTab==='evaluation'?mbAdminPanel():adminTab==='more'?adminMorePanel():adminTab==='programs'?programsPanel():adminTab==='catalog'?catalogPanel():adminTab==='kids'?`<section class="admin-card mb-directory"><div class="toolbar mb-section-head"><h2>Daftar siswa</h2></div><div class="filters mb-directory-filter"><div class="input-wrap"><span class="leading">${ico('search')}</span><input type="search" id="search" aria-label="Cari nama atau username" placeholder="Cari nama atau username" value="${esc(filters.search)}"></div><select id="kidSchoolFilter" aria-label="Filter sekolah">${schoolOptions(kidSchoolFilter,{all:true})}</select><select id="statusFilter"><option value="all" ${filters.status==='all'?'selected':''}>Semua status</option><option value="pending" ${filters.status==='pending'?'selected':''}>Menunggu</option><option value="active" ${filters.status==='active'?'selected':''}>Aktif</option><option value="rejected" ${filters.status==='rejected'?'selected':''}>Ditolak</option></select></div><div id="kidTable">${kidTable()}</div></section>`:parentsList()}<p class="hint" style="margin-top:14px">Fase 6.2.2.1 · Jurnal, reward, pencapaian dan evaluasi.</p></main>`+footer()}
+function adminPanel(){return header()+`<main class="admin-shell"><div class="admin-head"><div><p class="eyebrow">Administrator</p><h1>Admin MisiBaik</h1></div>${adminTab==='evaluation'?'':`<button class="btn btn-secondary btn-sm mb-refresh" aria-label="Muat ulang data admin" data-act="admin-refresh">${ico('refresh')} <span>Muat ulang</span></button>`}</div>${adminTabs()}${adminTab==='dashboard'?adminDashboard()+p3DashboardPrograms()+`<section class="admin-card mb-block"><h2>Monitoring program</h2><p>Lihat pencapaian jurnal dan evaluasi akhir siswa.</p><button class="btn btn-primary" data-act="mb-admin">Lihat monitoring ${ico('arrow')}</button></section>`:adminTab==='evaluation'?mbAdminPanel():adminTab==='more'?adminMorePanel():adminTab==='programs'?programsPanel():adminTab==='catalog'?catalogPanel():adminTab==='kids'?`<section class="admin-card mb-directory"><div class="toolbar mb-section-head"><h2>Daftar siswa</h2></div><div class="filters mb-directory-filter"><div class="input-wrap"><span class="leading">${ico('search')}</span><input type="search" id="search" aria-label="Cari nama atau username" placeholder="Cari nama atau username" value="${esc(filters.search)}"></div><select id="kidSchoolFilter" aria-label="Filter sekolah">${schoolOptions(kidSchoolFilter,{all:true})}</select><select id="statusFilter"><option value="all" ${filters.status==='all'?'selected':''}>Semua status</option><option value="pending" ${filters.status==='pending'?'selected':''}>Menunggu</option><option value="active" ${filters.status==='active'?'selected':''}>Aktif</option><option value="rejected" ${filters.status==='rejected'?'selected':''}>Ditolak</option></select></div><div id="kidTable">${kidTable()}</div></section>`:parentsList()}<p class="hint" style="margin-top:14px">Fase 6.2.2.2 · Jurnal, reward, evaluasi dan raport PDF.</p></main>`+footer()}
 function pwaProgramList(){return (data.programs||[]).map((p,i)=>`<button class="pwa-program" data-act="student-program" data-id="${esc(p.id)}"><span class="pwa-program-symbol tone-${i%3}">${ico(p.icon)}</span><span class="pwa-program-text"><b>${esc(p.name)}</b><small>${esc(p3Period(p))} · ${p.weekend?'Senin–Jumat':'Setiap hari'}</small></span><span class="pwa-chevron">${ico('chevron')}</span></button>`).join('')||note('Belum ada program aktif.')}
 function pwaPrograms(){return header()+`<main class="j-shell pwa-home"><div class="pwa-page-title"><div><p class="eyebrow">MisiBaik</p><h1>Pilih program</h1><p>Pilih jurnal kegiatanmu hari ini.</p></div><button class="sound-toggle" data-act="student-refresh" aria-label="Muat ulang program">${ico('refresh')}</button></div><div class="pwa-program-list">${pwaProgramList()}</div></main>`+footer()}
 function studentHome(){
@@ -477,7 +479,10 @@ async function pwaInstall(){
  const insecure=!window.MisiBaikPWA.secure();
  showModal(`<div class="pwa-install-help"><img src="assets/icon-192.png" alt="MisiBaik"><h3>Pasang MisiBaik di HP</h3><p>${insecure?'Instalasi PWA memerlukan HTTPS yang terpercaya atau localhost.':'Akses langsung dari ikon MisiBaik di layar utama.'}</p><div><b>Android (Chrome)</b><p>Ketuk menu ⋮ → Instal aplikasi / Tambahkan ke layar utama.</p></div><div><b>iPhone (Safari)</b><p>Ketuk Bagikan → Tambahkan ke Layar Utama.</p></div><button class="btn btn-primary block" data-act="close-modal">Mengerti</button></div>`);
 }
+let mbReportUrl='',mbPdfLoad=null;
+function mbClearReport(){if(mbReportUrl){URL.revokeObjectURL(mbReportUrl);mbReportUrl='';}}
 function showModal(content,extraClass=''){
+ mbClearReport();
  mukiExitConfirmation=false;
  const previous=mukiModalOpen?mukiModalReturn:document.activeElement;
  const old=$('#mukiModalLayer');if(old)old.remove();
@@ -487,6 +492,7 @@ function showModal(content,extraClass=''){
  mukiModalOpen=true;mukiModalReturn=previous;mukiViewport();mukiFocus(d);mukiSyncAccess();return d;
 }
 function closeModal(restore=true){
+ mbClearReport();
  receiptSecret='';const prior=mukiModalReturn;const layer=$('#mukiModalLayer');if(layer)layer.remove();
  mukiModalOpen=false;mukiExitConfirmation=false;mukiModalReturn=null;mukiSyncAccess();if(restore&&prior?.isConnected)mukiFocus(prior);
 }
@@ -605,6 +611,8 @@ document.addEventListener('click',async e=>{
  case 'p-journal':await j4ParentRead(id);break;
  case 'mb-dashboard':await p5GuardReview(()=>mbOpenDash(id||mbDash?.programId||''));break;
  case 'mb-evaluations':await p5GuardReview(()=>mbOpenEvals());break;
+ case 'mb-report-parent':await mbOpenReport(true,id);break;
+ case 'mb-report-admin':await mbOpenReport(false,id);break;
  case 'mb-eval-open':await p5GuardReview(()=>mbOpenEval(id));break;
  case 'mb-rate':if(mbEval?.editable){const a=mbEval.aspects.find(a=>a.id===id);if(a){a.rating=Number(b.dataset.val);mbDirty=true;sfx('tick');render(false)}}break;
  case 'mb-eval-save':await mbSaveEval(false);break;
@@ -972,10 +980,10 @@ async function mbParentCall(action,extra={}){if(!parentAccess)return null;const 
 async function mbOpenDash(id=''){const r=await mbParentCall('parentDashboard',{programId:id});if(r){mbDash=r;nav('parent-dashboard');}}
 function mbDashboardPage(){
  const r=mbDash,s=r.summary,p=r.programs.find(x=>x.id===r.programId);
- return header()+`<main class="j-shell mb-page"><div class="mb-title"><p class="eyebrow">Pencapaian anak</p><h1>Perjalanan kebaikan</h1><p>${esc(session.kid.name)} · ${esc(session.kid.school)}</p></div>${!p?note('Belum ada program tersedia.'):`${mbProgramSelect(r,'mb-dashboard')}${mbKpis([['Jurnal terverifikasi',s.verified,'Hari disetujui wali'],['Menunggu verifikasi',s.pending,'Jurnal sudah dikirim'],['Poin program',p5Num(s.points),'Sebelum ditukar reward'],['Rata-rata bintang',s.verified?s.averageStars+' / 5':'—','Jurnal terverifikasi']])}<section class="j-card mb-block"><h2>Konsistensi jurnal</h2><p>${s.verified+s.pending} dari ${s.days} hari program telah dikirim.</p><div class="mb-progress"><i style="width:${s.days?Math.min(100,100*(s.verified+s.pending)/s.days):0}%"></i></div><div class="mb-legend"><span>● ${s.verified} terverifikasi</span><span>● ${s.pending} menunggu</span><span>${s.notSubmitted} belum dikirim</span></div><small>Hari dihitung sampai hari ini, tanpa libur akhir pekan otomatis. Libur yang ditandai sendiri termasuk hari belum dikirim. Draf tidak ditampilkan.</small></section><section class="j-card mb-block"><h2>Aktivitas per kategori</h2><p>Aktivitas disetujui dari seluruh aktivitas pada jurnal terverifikasi; bukan nilai bobot poin.</p>${r.categories.length?r.categories.map(c=>`<div class="mb-cat"><div><b>${esc(c.name)}</b><span>${c.accepted}/${c.total}</span></div><div class="mb-progress"><i style="width:${c.total?100*c.accepted/c.total:0}%"></i></div></div>`).join(''):note('Belum ada aktivitas terverifikasi.')}</section><section class="j-card mb-block"><h2>Perkembangan poin</h2><p>Maksimal 7 jurnal terverifikasi terakhir.</p>${r.recent.length?`<div class="mb-trend">${r.recent.map(h=>`<div><b>${h.points}</b><div class="mb-bar-track"><i style="height:${Math.max(3,100*h.points/Math.max(1,...r.recent.map(x=>x.points)))}%"></i></div><small>${esc(h.date.slice(5).split('-').reverse().join('/'))}</small></div>`).join('')}</div>`:note('Belum ada poin.')}</section>`}</main>`+footer();
+ return header()+`<main class="j-shell mb-page"><div class="mb-title"><p class="eyebrow">Pencapaian anak</p><h1>Perjalanan kebaikan</h1><p>${esc(session.kid.name)} · ${esc(session.kid.school)}</p></div>${!p?note('Belum ada program tersedia.'):`${mbProgramSelect(r,'mb-dashboard')}${p.evaluationOpen?`<div class="mb-report-actions"><button class="btn btn-secondary" data-act="mb-report-parent" data-id="${esc(p.id)}">Cetak raport PDF</button></div>`:''}${mbKpis([['Jurnal terverifikasi',s.verified,'Hari disetujui wali'],['Menunggu verifikasi',s.pending,'Jurnal sudah dikirim'],['Poin program',p5Num(s.points),'Sebelum ditukar reward'],['Rata-rata bintang',s.verified?s.averageStars+' / 5':'—','Jurnal terverifikasi']])}<section class="j-card mb-block"><h2>Konsistensi jurnal</h2><p>${s.verified+s.pending} dari ${s.days} hari program telah dikirim.</p><div class="mb-progress"><i style="width:${s.days?Math.min(100,100*(s.verified+s.pending)/s.days):0}%"></i></div><div class="mb-legend"><span>● ${s.verified} terverifikasi</span><span>● ${s.pending} menunggu</span><span>${s.notSubmitted} belum dikirim</span></div><small>Hari dihitung sampai hari ini, tanpa libur akhir pekan otomatis. Libur yang ditandai sendiri termasuk hari belum dikirim. Draf tidak ditampilkan.</small></section><section class="j-card mb-block"><h2>Aktivitas per kategori</h2><p>Aktivitas disetujui dari seluruh aktivitas pada jurnal terverifikasi; bukan nilai bobot poin.</p>${r.categories.length?r.categories.map(c=>`<div class="mb-cat"><div><b>${esc(c.name)}</b><span>${c.accepted}/${c.total}</span></div><div class="mb-progress"><i style="width:${c.total?100*c.accepted/c.total:0}%"></i></div></div>`).join(''):note('Belum ada aktivitas terverifikasi.')}</section><section class="j-card mb-block"><h2>Perkembangan poin</h2><p>Maksimal 7 jurnal terverifikasi terakhir.</p>${r.recent.length?`<div class="mb-trend">${r.recent.map(h=>`<div><b>${h.points}</b><div class="mb-bar-track"><i style="height:${Math.max(3,100*h.points/Math.max(1,...r.recent.map(x=>x.points)))}%"></i></div><small>${esc(h.date.slice(5).split('-').reverse().join('/'))}</small></div>`).join('')}</div>`:note('Belum ada poin.')}</section>`}</main>`+footer();
 }
 async function mbOpenEvals(){const r=await mbParentCall('parentEvaluations');if(r){mbEvals=r;nav('parent-evaluation');}}
-function mbEvaluationPage(){return header()+`<main class="j-shell mb-page"><div class="mb-title"><p class="eyebrow">Ruang orang tua</p><h1>Lembar evaluasi</h1><p>Catat perkembangan dan kebiasaan baik anak setelah program berakhir.</p></div><div class="mb-list">${mbEvals.programs.map(p=>`<section class="j-card mb-program-card"><div><h3>${esc(p.name)}</h3><p>${esc(p3Period(p))}</p></div>${p.evaluationOpen?mbBadge(p.evaluationStatus):'<span class="status neutral">Terkunci</span>'}<p>${p.evaluationOpen?'Evaluasi akhir program tersedia.':p.end?'Dibuka setelah '+esc(p.end)+'.':'Program belum memiliki tanggal akhir.'}</p><button class="btn ${p.evaluationOpen?'btn-primary':'btn-secondary'}" data-act="mb-eval-open" data-id="${esc(p.id)}" ${p.evaluationOpen?'':'disabled'}>${ico(p.evaluationOpen?'clipboard':'lock')} ${p.evaluationOpen?(p.evaluationStatus==='SUBMITTED'?'Lihat evaluasi':p.evaluationStatus==='DRAFT'?'Lanjutkan evaluasi':'Isi evaluasi'):'Belum tersedia'}</button></section>`).join('')||note('Belum ada program tersedia.')}</div></main>`+footer();}
+function mbEvaluationPage(){return header()+`<main class="j-shell mb-page"><div class="mb-title"><p class="eyebrow">Ruang orang tua</p><h1>Lembar evaluasi</h1><p>Catat perkembangan dan kebiasaan baik anak setelah program berakhir.</p></div><div class="mb-list">${mbEvals.programs.map(p=>`<section class="j-card mb-program-card"><div><h3>${esc(p.name)}</h3><p>${esc(p3Period(p))}</p></div>${p.evaluationOpen?mbBadge(p.evaluationStatus):'<span class="status neutral">Terkunci</span>'}<p>${p.evaluationOpen?'Evaluasi akhir program tersedia.':p.end?'Dibuka setelah '+esc(p.end)+'.':'Program belum memiliki tanggal akhir.'}</p><div class="mb-report-actions"><button class="btn ${p.evaluationOpen?'btn-primary':'btn-secondary'}" data-act="mb-eval-open" data-id="${esc(p.id)}" ${p.evaluationOpen?'':'disabled'}>${ico(p.evaluationOpen?'clipboard':'lock')} ${p.evaluationOpen?(p.evaluationStatus==='SUBMITTED'?'Lihat evaluasi':p.evaluationStatus==='DRAFT'?'Lanjutkan evaluasi':'Isi evaluasi'):'Belum tersedia'}</button>${p.evaluationOpen?`<button class="btn btn-secondary" data-act="mb-report-parent" data-id="${esc(p.id)}">Raport PDF</button>`:''}</div></section>`).join('')||note('Belum ada program tersedia.')}</div></main>`+footer();}
 async function mbOpenEval(id){const r=await mbParentCall('parentEvaluationOpen',{programId:id});if(r){mbEval=r.evaluation;mbDirty=false;nav('parent-evaluation-form');}}
 function mbFormContent(e,editable){
  const filled=e.aspects.filter(a=>Number.isInteger(a.rating)).length;
@@ -988,7 +996,7 @@ function mbAdminPanel(){const r=mbAdmin;if(!r)return note('Silakan muat ulang mo
 function mbMonitorRows(){
  const r=mbAdmin;if(!r?.summary)return '';
  const p=r.programs.find(x=>x.id===r.programId),q=mbMonitorSearch.trim().toLowerCase(),page=mbPage('monitor',r.students.filter(k=>(!q||[k.name,k.school].join(' ').toLowerCase().includes(q))&&(mbMonitorStatus==='all'||(mbMonitorStatus==='SUBMITTED'?k.evaluation==='SUBMITTED':k.evaluation!=='SUBMITTED'))));
- return mbPageSummary(page)+`<div class="mb-list">${page.rows.map(k=>`<div class="mb-student"><div><h3>${esc(k.name)}</h3><small>${esc(k.school)}</small></div>${p.evaluationOpen?mbBadge(k.evaluation):'<span class="status neutral">Terkunci</span>'}<div class="mb-student-metrics"><span><b>${k.verified}</b> terverifikasi</span><span><b>${k.pending}</b> menunggu</span><span><b>${p5Num(k.points)}</b> poin</span></div>${k.evaluation==='SUBMITTED'?'<button class="btn btn-secondary btn-sm" data-act="mb-admin-detail" data-id="'+esc(k.id)+'">Lihat evaluasi →</button>':''}</div>`).join('')||note('Tidak ada siswa sasaran.')}</div>`+mbPager(page);
+ return mbPageSummary(page)+`<div class="mb-list">${page.rows.map(k=>`<div class="mb-student"><div><h3>${esc(k.name)}</h3><small>${esc(k.school)}</small></div>${p.evaluationOpen?mbBadge(k.evaluation):'<span class="status neutral">Terkunci</span>'}<div class="mb-student-metrics"><span><b>${k.verified}</b> terverifikasi</span><span><b>${k.pending}</b> menunggu</span><span><b>${p5Num(k.points)}</b> poin</span></div>${p.evaluationOpen?`<div class="mb-report-actions">${k.evaluation==='SUBMITTED'?'<button class="btn btn-secondary btn-sm" data-act="mb-admin-detail" data-id="'+esc(k.id)+'">Lihat evaluasi</button>':''}<button class="btn btn-secondary btn-sm" data-act="mb-report-admin" data-id="${esc(k.id)}">Raport PDF</button></div>`:''}</div>`).join('')||note('Tidak ada siswa sasaran.')}</div>`+mbPager(page);
 }
 async function mbAdminDetail(id){const r=await request('adminEvaluationDetail',payload({programId:mbAdmin.programId,studentId:id}),{protected:true});if(r){const e=r.evaluation;showModal(`<h3>${esc(e.student)}</h3><p>${esc(e.program.name)} · ${esc(e.guardian)}</p>${mbFormContent(e,false)}<div class="actions"><button class="btn btn-primary" data-act="close-modal">Tutup</button></div>`);}}
 
@@ -997,5 +1005,40 @@ document.addEventListener('change',e=>{if(e.target.id==='mb-program'){const id=e
 document.addEventListener('focusin',e=>{if(mukiModalOpen||currentDrawer)mukiKeepFocusedVisible()});
 window.visualViewport?.addEventListener('resize',mukiViewport);window.visualViewport?.addEventListener('scroll',mukiViewport);window.addEventListener?.('resize',mukiViewport);mukiViewport();
 render();
+
+
+// Download generated in memory from the authenticated report endpoint; never cached.
+function mbLoadPdfLib(){
+ if(window.PDFLib)return Promise.resolve(window.PDFLib);
+ if(!mbPdfLoad)mbPdfLoad=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  script.src='./vendor/pdf-lib.bundle.js?v=6.2.2.2';
+  script.onload=()=>window.PDFLib?resolve(window.PDFLib):reject(Error('Modul PDF tidak tersedia.'));
+  script.onerror=()=>{script.remove();reject(Error('Modul PDF gagal dimuat. Periksa koneksi internet.'));};
+  document.head.appendChild(script);
+ }).catch(e=>{mbPdfLoad=null;throw e;});
+ return mbPdfLoad;
+}
+async function mbOpenReport(parent,id){
+ if(busy||!session||(parent?!parentAccess:session.role!=='admin'||!mbAdmin?.programId))return;
+ const token=session.token,g=parent?parentAccess.token:'',programId=parent?id:mbAdmin.programId;
+ const same=()=>session?.token===token&&(parent?parentAccess?.token===g:session?.role==='admin');
+ const action=parent?'parentProgramReport':'adminProgramReport';
+ const r=parent?await mbParentCall(action,{programId}):await request(action,payload({programId,studentId:id}),{protected:true});
+ if(!r?.report||!same())return;
+ let bytes;
+ setBusy(true,action);
+ try{
+  const lib=await mbLoadPdfLib();
+  const logo=await fetch('./assets/icon-192.png').then(x=>x.ok?x.arrayBuffer():null).catch(()=>null);
+  bytes=await window.MisiBaikReport.build(r.report,lib,{logo});
+ }catch(e){if(same())toast('Raport gagal dibuat. '+(e.message||'Silakan coba lagi.'));}
+ finally{setBusy(false);}
+ if(!bytes||!same())return;
+ const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
+ const name=window.MisiBaikReport.filename(r.report);
+ showModal(`<div class="success-round">${ico('check')}</div><h3>Raport siap dicetak</h3><p>${esc(r.report.student.name)} · ${esc(r.report.program.name)}</p>${r.report.evaluation.status!=='SUBMITTED'?note('Evaluasi wali belum final. Raport memuat data pencapaian saat ini.','warning'):''}<div class="mb-report-actions"><a class="btn btn-primary" href="${esc(url)}" download="${esc(name)}">Unduh PDF</a><a class="btn btn-secondary" href="${esc(url)}" target="_blank" rel="noopener">Buka PDF</a></div><p class="hint">Buka PDF untuk mencetak atau menyimpan melalui penampil PDF HP. Raport berisi data pribadi anak.</p><button class="btn btn-secondary block" data-act="close-modal">Tutup</button>`,'mb-report-ready');
+ mbReportUrl=url;sfx('star');
+}
 
 })();

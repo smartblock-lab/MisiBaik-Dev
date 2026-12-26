@@ -417,3 +417,9 @@ body[data-page=welcome] .pwa-guardian-access,body[data-page=programs] .pwa-guard
 .mb-journal-badge .j4-chip{white-space:normal}
 .mb-selected-count{overflow-wrap:anywhere;line-height:1.45}
 @media(max-width:760px){.j4-inbox-row>.btn{grid-row:2}.p5-review-title .j4-chip{max-width:110px;white-space:normal}}
+
+/* A4 report actions, symmetric and responsive. */
+.mb-report-actions{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch;margin:4px 0 10px}
+.mb-report-actions>.btn{min-width:0;min-height:44px;white-space:normal;text-align:center;justify-content:center;text-decoration:none;line-height:1.25}
+.mb-report-actions>.btn:only-child{grid-column:1/-1}
+.mb-report-ready>.block{margin-top:10px}
